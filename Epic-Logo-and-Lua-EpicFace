@@ -1,0 +1,171 @@
+-- [[ Epic Face Red v.red - Integrated Version ]]
+
+local player = game.Players.LocalPlayer
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+-- 重複防止（既存のハブとロゴを削除）
+if CoreGui:FindFirstChild("EpicFaceRedHub") then CoreGui.EpicFaceRedHub:Destroy() end
+if player.PlayerGui:FindFirstChild("ImageGUI") then player.PlayerGui.ImageGUI:Destroy() end
+
+--------------------------------------------------
+-- 1. あなたのロゴアニメーション（自動実行）
+--------------------------------------------------
+local function startLogoAnimation()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "ImageGUI"
+    gui.ResetOnSpawn = false
+    gui.Parent = player:WaitForChild("PlayerGui")
+
+    local image = Instance.new("ImageLabel")
+    image.Parent = gui
+    image.BackgroundTransparency = 1
+    image.AnchorPoint = Vector2.new(0,1)
+    image.Position = UDim2.new(-0.3,0,0.98,0) -- 画面外からスタート
+    image.Size = UDim2.new(0,150,0,150)
+    image.ScaleType = Enum.ScaleType.Fit
+    image.Image = "rbxassetid://105768117922060"
+
+    local aspect = Instance.new("UIAspectRatioConstraint")
+    aspect.AspectRatio = 1
+    aspect.Parent = image
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1,0)
+    corner.Parent = image
+
+    -- スライドイン
+    local slideIn = TweenService:Create(
+        image,
+        TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+        {Position = UDim2.new(0.02,0,0.98,0)}
+    )
+    slideIn:Play()
+
+    task.spawn(function()
+        slideIn.Completed:Wait()
+
+        -- 回転
+        RunService.RenderStepped:Connect(function(dt)
+            if image and image.Parent then
+                image.Rotation = image.Rotation + 60 * dt
+            end
+        end)
+
+        -- パルス
+        local grow = TweenService:Create(
+            image,
+            TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+            {Size = UDim2.new(0,170,0,170)}
+        )
+        grow:Play()
+
+        -- 浮遊
+        local float = TweenService:Create(
+            image,
+            TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+            {Position = UDim2.new(0.02,0,0.94,0)}
+        )
+        float:Play()
+    end)
+end
+
+--------------------------------------------------
+-- 2. ハブ本体（Epic Face Red v.red）
+--------------------------------------------------
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "EpicFaceRedHub"
+ScreenGui.Parent = CoreGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 550, 0, 320)
+MainFrame.Position = UDim2.new(0.5, -275, 0.5, -160)
+MainFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+MainFrame.BorderSizePixel = 2
+MainFrame.BorderColor3 = Color3.fromRGB(255, 0, 0) -- 赤い枠線
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+-- 背景ロゴ（真ん中）
+local CenterLogo = Instance.new("ImageLabel")
+CenterLogo.Size = UDim2.new(0, 300, 0, 300)
+CenterLogo.Position = UDim2.new(0.5, -150, 0.5, -150)
+CenterLogo.BackgroundTransparency = 1
+CenterLogo.Image = "rbxassetid://93738238823550"
+CenterLogo.ImageTransparency = 0.8
+CenterLogo.ZIndex = 0
+CenterLogo.Parent = MainFrame
+
+-- タイトル
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.Text = " Epic Face Red v.red"
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 22
+Title.TextColor3 = Color3.fromRGB(255, 0, 0) -- 赤い文字
+Title.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = MainFrame
+
+-- 入力エリア
+local CodeInput = Instance.new("TextBox")
+CodeInput.Size = UDim2.new(0.65, -10, 0.55, 0)
+CodeInput.Position = UDim2.new(0, 5, 0, 40)
+CodeInput.MultiLine = true
+CodeInput.Text = "print('Epic Face Red Loaded')"
+CodeInput.BackgroundColor3 = Color3.fromRGB(250, 240, 240)
+CodeInput.BackgroundTransparency = 0.5
+CodeInput.ClearTextOnFocus = false
+CodeInput.TextXAlignment = Enum.TextXAlignment.Left
+CodeInput.TextYAlignment = Enum.TextYAlignment.Top
+CodeInput.Parent = MainFrame
+
+-- ボタン作成
+local function createBtn(text, x, y)
+    local btn = Instance.new("TextButton")
+    btn.Text = text
+    btn.Size = UDim2.new(0.3, 0, 0, 35)
+    btn.Position = UDim2.new(x, 0, y, 0)
+    btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BorderSizePixel = 1
+    btn.BorderColor3 = Color3.fromRGB(255, 0, 0)
+    btn.TextColor3 = Color3.fromRGB(255, 0, 0)
+    btn.Parent = MainFrame
+    return btn
+end
+
+local ExecuteBtn = createBtn("Execute", 0.01, 0.75)
+local LoadBtn = createBtn("Load", 0.32, 0.75)
+local ClearBtn = createBtn("Clear", 0.01, 0.88)
+local ReBtn = createBtn("Re", 0.32, 0.88)
+
+-- ボタン動作
+ExecuteBtn.MouseButton1Click:Connect(function()
+    local success, err = pcall(function()
+        loadstring(CodeInput.Text)()
+    end)
+    if not success then warn("Error: " .. tostring(err)) end
+end)
+
+ClearBtn.MouseButton1Click:Connect(function()
+    CodeInput.Text = ""
+end)
+
+LoadBtn.MouseButton1Click:Connect(function()
+    CodeInput.Text = 'require(123255432303221):pload("")'
+end)
+
+ReBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+    if player.PlayerGui:FindFirstChild("ImageGUI") then
+        player.PlayerGui.ImageGUI:Destroy()
+    end
+end)
+
+-- アニメーションとハブを同時に開始
+task.spawn(startLogoAnimation)
+
+print("Epic Face Red v.red Loaded Successfully!")
